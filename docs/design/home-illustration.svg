@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 324" fill="none" role="img" aria-labelledby="title">
+<title id="title">一条金色小路驶过八瓣像素山茶，红蓝两辆小车正在路上</title>
+<defs>
+  <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M2 2h1v1H2z" fill="#739284" opacity=".42"/></pattern>
+  <g id="petal">
+    <path d="M-12-15v-13h-9v-13h-10v-36h10v-13h10v-9h22v9h10v13h10v36H21v13h-9v13z" fill="#182F29" stroke="#141F1B" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-10-24v-16h-10v-34h9v-14h22v14h9v34H10v16z" fill="currentColor"/>
+    <path d="M-6-73H6v22H-6zM-6-44H6v9H-6z" fill="#FBE8B5" opacity=".65"/>
+  </g>
+  <g id="car">
+    <path d="M5 29v-7q0-6 8-7l8-11h21q7 0 12 6l6 8 12 2q5 1 5 6v9H6z" fill="currentColor" stroke="#1B2A24" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="m17 16 7-9h11v9zm22-9h4q5 0 9 4l4 5H39z" fill="#F6EAD0" stroke="#1B2A24" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M12 24h50" stroke="#FFF4D9" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="21" cy="36" r="7" fill="#1B2A24"/><circle cx="60" cy="36" r="7" fill="#1B2A24"/>
+    <circle cx="21" cy="36" r="2.5" fill="#F6EAD0"/><circle cx="60" cy="36" r="2.5" fill="#F6EAD0"/>
+  </g>
+  <clipPath id="card"><rect width="360" height="324" rx="23"/></clipPath>
+</defs>
+<g clip-path="url(#card)">
+  <path fill="#25493D" d="M0 0h360v324H0z"/><path fill="url(#dots)" d="M0 0h360v324H0z"/>
+  <circle cx="180" cy="120" r="99" stroke="#74917E" stroke-dasharray="2 6"/><circle cx="180" cy="120" r="88" stroke="#759181" opacity=".42"/>
+  <path d="M21 26h36m-36 0v27m318-27h-36m36 0v27M21 296h36m-36 0v-27m318 27h-36m36 0v-27" stroke="#C2B98B" opacity=".72"/>
+  <g transform="translate(180 120) scale(.88)">
+    <use href="#petal" color="#F3C656"/><use href="#petal" color="#DD8279" transform="rotate(45)"/>
+    <use href="#petal" color="#F3C656" transform="rotate(90)"/><use href="#petal" color="#DD8279" transform="rotate(135)"/>
+    <use href="#petal" color="#F3C656" transform="rotate(180)"/><use href="#petal" color="#DD8279" transform="rotate(225)"/>
+    <use href="#petal" color="#F3C656" transform="rotate(270)"/><use href="#petal" color="#DD8279" transform="rotate(315)"/>
+    <path d="M-16-22h32v6h6v32h-6v6h-32v-6h-6v-32h6z" fill="#1D352E"/>
+    <path d="M-11-16h22v5h5v22h-5v5h-22v-5h-5v-22h5z" fill="#85AC70"/>
+    <path d="M-4-8h8v4h4v8H4v4h-8V4h-4v-8h4z" fill="#F5E9CB"/>
+  </g>
+  <g fill="#F4CA63"><path d="M69 64h8v4h4v8h-4v4h-8v-4h-4v-8h4zm211 81h6v4h4v6h-4v4h-6v-4h-4v-6h4z"/><path d="M91 177h6v6h-6zm182-128h6v6h-6z" opacity=".7"/></g>
+  <path d="M-50 292C21 286 33 229 109 229c65 0 82 39 149 27q54-10 115-67" stroke="#192E27" stroke-width="66"/>
+  <path d="M-50 292C21 286 33 229 109 229c65 0 82 39 149 27q54-10 115-67" stroke="#EDBB53" stroke-width="57"/>
+  <path d="M-50 292C21 286 33 229 109 229c65 0 82 39 149 27q54-10 115-67" stroke="#FBE5A3" stroke-width="2" stroke-dasharray="6 8"/>
+  <use href="#car" color="#D46F64" transform="translate(61 206) rotate(-14 40 22)"/>
+  <use href="#car" color="#75B8C7" transform="translate(228 222) rotate(-13 40 22) scale(.9)"/>
+  <path d="M161 291h38m-31 6h24" stroke="#A2AE84" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+</svg>

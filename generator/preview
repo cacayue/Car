@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+exec "${JAVA_HOME:?请将 JAVA_HOME 指向 JDK 17}/bin/java" -XX:-UsePerfData -Dfile.encoding=UTF-8 \
+  -cp 'generator/build/install/generator/lib/*' com.cacayue.car.PreviewKt "$@"
