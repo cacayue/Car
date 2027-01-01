@@ -120,8 +120,6 @@ fun ColumnScope.GameScreen(g:Session) {
     val counts=remember(s) {
         IntArray(l.colors.size).also { a -> for(c in s.cells) if(c>=0) a[c]++ }
     }
-    var guide by remember { mutableStateOf(!prefs.getBoolean("guided",false)) }
-    val tutorial=guide && l.id==1 && s.steps==0
     LaunchedEffect(g.panel) {
         if(g.panel in listOf(Panel.ERROR,Panel.RESET,Panel.PAUSE)) sounds.silence()
     }
@@ -153,7 +151,7 @@ fun ColumnScope.GameScreen(g:Session) {
                 Tool("选关",Modifier.width(52.dp),enabled=idle) { g.navigate(Page.LEVELS) }
                 Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
                     Label(names[l.id-1],16)
-                    Label("第 ${l.id} 关  ·  ${count*100/l.total}%  ·  ${s.steps} 步",10,pine)
+                    Label("第 ${l.id} 关",10,pine)
                 }
                 Tool(if(audio) "音效开" else "静音",Modifier.width(55.dp),audio) {
                     audio=!audio
@@ -167,15 +165,7 @@ fun ColumnScope.GameScreen(g:Session) {
             }
             Box(Modifier.size(boardSide),contentAlignment=Alignment.TopCenter) {
                 Board(s,Modifier.fillMaxSize().track("board").shadow(4.dp,RoundedCornerShape(14.dp)).graphicsLayer(),timeline,count)
-                if(tutorial) {
-                    Box(Modifier.background(Color(0xffffe6ac),RoundedCornerShape(8.dp))
-                        .clickable {
-                            guide=false
-                            prefs.edit().putBoolean("guided",true).apply()
-                        }.padding(horizontal=8.dp,vertical=12.dp)) {
-                        Label("点队首 → 最左空位 → 接外露同色格   跳过 ×",12,pine)
-                    }
-                } else g.notice?.let { message ->
+                g.notice?.let { message ->
                     LaunchedEffect(message) {
                         kotlinx.coroutines.delay(1800)
                         g.clearNotice()
