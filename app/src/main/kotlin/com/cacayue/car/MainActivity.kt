@@ -28,7 +28,8 @@ val paper = Color(0xfffffaed)
 val gold = Color(0xfff4c85e)
 val pine = Color(0xff845936)
 val line = Color(0xffbdb9a2)
-val names = listOf("紫顶小屋","山茶花窗","四叶草","风铃花","金盏","海棠","雪绒花","星芒","春日回旋","花路终点")
+private val motifs = listOf("紫顶小屋","山茶花窗","四叶草","风铃花","金盏","海棠","雪绒花","星芒","春日回旋","花路长街")
+val names = List(levelCount) { i -> if (i==levelCount-1) "花路终点" else motifs[i%CHAPTER_SIZE] }
 fun no(n:Int) = n.toString().padStart(2,'0')
 fun title(id:Int) = "第 ${no(id)} 关 · ${names[id-1]}"
 
@@ -98,11 +99,13 @@ fun ColumnScope.Home(g:Session) {
     Spacer(Modifier.height(8.dp))
     Action("▦  选关",Modifier.fillMaxWidth()) { g.navigate(Page.LEVELS) }
     Spacer(Modifier.height(12.dp))
-    Label("十关试玩 · 可离线游玩                     CAR / 01–10",12,pine)
+    Label("五章 · 50 关 · 离线游玩",12,pine)
 }
 
 @Composable
 fun Directory(g:Session) {
+    var chapter by remember(g.save.highest) { mutableIntStateOf((g.save.highest-1)/CHAPTER_SIZE) }
+    val offset=chapter*CHAPTER_SIZE
     Box(Modifier.fillMaxWidth(),contentAlignment=Center) {
         Action("←",Modifier.align(Alignment.CenterStart)) { g.back() }
         Label(if(g.page==Page.HELP) "设置" else "选关",22)
@@ -112,19 +115,30 @@ fun Directory(g:Session) {
             GraphicsSettings()
             Label("玩法说明",24)
             Label("选关星数表示通关最少需要的车位。观察每列前五辆，给能打开外圈的车留一个位置。",14)
-            Label("点车道，队首车辆驶入第一个空车位。\n\n汽车只接同色、从外侧能碰到的格子。座位坐满就会离开。\n\n堵车时可以撤销上一手，或重开本关。",16)
+            Label("每列最后三辆有迷雾，排到队首时揭开。点车道，队首车辆驶入第一个空车位。\n\n汽车只接同色、从外侧能碰到的格子。单车坐满就走，箭头双车一起入位，两辆都满才一起走。\n\n堵车时可以撤销上一手，或重开本关。",16)
         } else {
             Row(Modifier.fillMaxWidth().background(pine,RoundedCornerShape(18.dp)).padding(14.dp),
                 Arrangement.SpaceBetween,Alignment.CenterVertically) {
                 Column {
-                    Label("十关试玩",12,paper)
+                    Label("第 ${chapter+1} 章",12,paper)
                     Label("花路车队",24,paper)
-                    Label("${g.save.done.size} / 10 已完成",13,gold)
+                    Label("${g.save.done.size} / ${g.levels.size} 已完成",13,gold)
                 }
-                Board(g.levels.last().start(),Modifier.size(84.dp))
+                Board(g.levels[offset+CHAPTER_SIZE-1].start(),Modifier.size(84.dp))
             }
-            for(row in 0..4) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                for(id in row*2+1..row*2+2) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                for (i in layoutFiles.indices) {
+                    val selected=i==chapter
+                    Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if(selected) pine else paper)
+                        .clickable(role=Role.Tab) { chapter=i }
+                        .semantics { this.selected=selected },contentAlignment=Center) {
+                        Label("第${i+1}章",13,if(selected) paper else pine)
+                    }
+                }
+            }
+            for(row in 0 until CHAPTER_SIZE/2) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                for(id in offset+row*2+1..offset+row*2+2) {
                     val done = id in g.save.done
                     val open = id<=g.save.highest
                     val shape = RoundedCornerShape(13.dp)
@@ -142,7 +156,7 @@ fun Directory(g:Session) {
                     }
                 }
             }
-            Label("完成当前关，即可解锁下一关。",13)
+            Label(if(g.save.done.size==g.levels.size) "全部通关，可任选一关重玩。" else "完成当前关，即可解锁下一关。",13)
         }
     }
 }
@@ -150,12 +164,12 @@ fun Directory(g:Session) {
 @Composable
 fun Overlay(g:Session,p:Panel) {
     val id = g.save.id
-    val last = id==10
+    val last = id==g.levels.size
     val (heading,body) = when(p) {
         Panel.PAUSE -> "已暂停" to "继续时，从现在的棋盘接着玩。"
         Panel.RESET -> "重开本关？" to "车队和棋盘回到开局。已完成关卡与解锁进度会保留。"
         Panel.JAM -> "堵车了" to "车位已满，没有车能继续接客。撤销上一步，再换一列试试。"
-        Panel.WIN -> if(last) "本版完成" to "第 10 关已完成。十关试玩到站，可以从选关重玩。"
+        Panel.WIN -> if(last) "本版完成" to "全部 50 关已完成，可以从选关重玩。"
             else "通关了！" to "棋盘已清空。第 ${no(id+1)} 关可玩。"
         Panel.ERROR -> "这一步未保存" to "写入失败，进度未变。请检查存储空间后重试。"
         Panel.INVALID -> "无法恢复这一局" to "${g.invalid}，原存档已保留。可以重新开始本关。"

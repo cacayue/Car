@@ -50,6 +50,13 @@ private fun exposed(cells:List<Int>, w:Int):BooleanArray {
     return seen
 }
 
+fun State.exposedColors():Set<Int> {
+    val open=exposed(cells,level.width)
+    return cells.indices.filter { open[it] && cells[it]>=0 }.map { cells[it] }.toSet()
+}
+
+fun visibleCars(size:Int) = (size-3).coerceIn(1,5)
+
 fun State.step(lane:Int):Turn? {
     if (lane !in actions) return null
     val grid = cells.toMutableList()
@@ -68,15 +75,24 @@ fun State.step(lane:Int):Turn? {
         val open = exposed(grid,level.width)
         val first = IntArray(level.colors.size) { -1 }
         for (i in grid.indices.reversed()) if (open[i] && grid[i]>=0) first[grid[i]] = i
-        val pos = bays.indices.filter { bays[it]?.let { c -> first[c.color]>=0 } == true }
+        val pos = bays.indices.filter { bays[it]?.let { c -> c.seats>0 && first[c.color]>=0 } == true }
             .minByOrNull { bays[it]!!.order } ?: break
         val car = bays[pos]!!
         val cell = first[car.color]
         grid[cell] = -1
         val after = car.copy(seats = car.seats-1)
         events += Event.Pick(pos,after,cell)
-        bays[pos] = after.takeIf { it.seats > 0 }
-        if (after.seats == 0) events += Event.Leave(pos,after)
+        bays[pos] = after
+        if (after.seats > 0) continue
+        if (after.partner != null) {
+            val mate = bays.indexOfFirst { it?.lane == after.partner && it.partner == after.lane }
+            val other = bays[mate]!!
+            if (other.seats > 0) continue
+            events += Event.Leave(mate,other)
+            bays[mate] = null
+        }
+        events += Event.Leave(pos,after)
+        bays[pos] = null
     }
     val next = State(level,grid,queues,bays,steps+1)
     if (next.result != Result.PLAY) events += Event.End(next.result)

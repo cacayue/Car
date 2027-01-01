@@ -187,6 +187,7 @@ fun ColumnScope.GameScreen(g:Session) {
             }
             Row(Modifier.fillMaxWidth().height(23.dp),Arrangement.SpaceEvenly,Alignment.CenterVertically) {
                 l.colors.forEachIndexed { i,color ->
+                    if (i !in l.cells) return@forEachIndexed
                     val n=timeline?.counts?.get(i)?.intValue ?: counts[i]
                     Row(Modifier.clearAndSetSemantics { contentDescription="$color 剩余 $n" },verticalAlignment=Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).background(paint(color),RoundedCornerShape(50)).border(.6.dp,line,RoundedCornerShape(50)))
@@ -201,16 +202,17 @@ fun ColumnScope.GameScreen(g:Session) {
                     val c=if(timeline!=null) timeline.bays[i] else s.parked[i]
                     val first=i==s.parked.indexOf(null) && timeline==null
                     Box(Modifier.weight(1f).fillMaxHeight().track("p$i").background(paper,RoundedCornerShape(10.dp))
-                        .clearAndSetSemantics { contentDescription="车位${i+1} "+(c?.let { "${l.colors[it.color]}余${it.seats}" }?:"空") }
+                        .clearAndSetSemantics { contentDescription="车位${i+1} "+(c?.let { "${l.colors[it.color]}余${it.seats}"+it.linkLabel() }?:"空") }
                         .drawBehind { drawRoundRect(line,cornerRadius=CornerRadius(9.dp.toPx()),style=Stroke(1.dp.toPx(),
                             pathEffect=dash)) },contentAlignment=Center) {
                         if(c==null) Label(if(first) "↓ 停靠" else "P",12,if(first) pine else line)
-                        else Canvas(Modifier.fillMaxSize()) { car(l.colors[c.color],c.seats,center,min(size.height,size.width*1.32f),detail) }
+                        else Canvas(Modifier.fillMaxSize()) { car(l.colors[c.color],c.seats,center,min(size.height,size.width*1.32f),detail,partner=c.partner?.minus(c.lane)) }
                     }
                 }
             }
             Row(Modifier.weight(1f).fillMaxWidth(),Arrangement.spacedBy(5.dp)) {
                 s.lanes.forEachIndexed { i,q ->
+                    val visible = visibleCars(q.size)
                     val enabled=i in s.actions
                     val selected=g.queued==i
                     val marked=selected || hint==i
@@ -218,18 +220,20 @@ fun ColumnScope.GameScreen(g:Session) {
                     Column(Modifier.weight(1f).fillMaxHeight().shadow(2.dp,shape).background(if(selected) Color(0xffffedbb) else if(q.isEmpty()) Color(0xffeee9df) else Color.White,shape)
                         .border(if(marked) 3.dp else 1.dp,if(marked) Color(0xffffa600) else Color(0xffefdfce),shape)
                         .lanePress(enabled) { g.dispatch(i) }
-                        .semantics { this.selected=selected; contentDescription=(if(selected) "下一辆，" else "")+"第${i+1}列，"+q.take(5).joinToString("，") { "${l.colors[it.color]}车${it.seats}座" } }
+                        .semantics { this.selected=selected; contentDescription=(if(selected) "下一辆，" else "")+"第${i+1}列，"+q.take(5).mapIndexed { row,car -> if (row>=visible) "迷雾" else "${l.colors[car.color]}车${car.seats}座"+car.linkLabel() }.joinToString("，") }
                         .padding(2.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         Label(if(selected) "${i+1} 下一辆" else "${i+1} · ${q.size}辆",10,pine)
                         Canvas(Modifier.fillMaxSize().track("q$i").graphicsLayer()) {
                             val h=vehicleHeight(size)
                             val rows=5
                             val stride=min(h*1.06f,(size.height-h)/(rows-1))
-                            val shift=if(timeline?.enter?.car?.lane==i) (1f-timeline.time/Timeline.SHIFT).coerceAtLeast(0f) else 0f
+                            val shift=if(timeline!=null && timeline.entries.any { it.car.lane==i }) (1f-timeline.time/Timeline.SHIFT).coerceAtLeast(0f) else 0f
                             clipRect {
                                 for(j in min(rows,q.size)-1 downTo 0) {
                                     val v=q[j]
-                                    car(l.colors[v.color],v.seats,Offset(center.x,h/2+(j+shift)*stride),h,detail,shift)
+                                    val at=Offset(center.x,h/2+(j+shift)*stride)
+                                    if (j>=visible) fog(at,h)
+                                    else car(l.colors[v.color],v.seats,at,h,detail,shift,v.partner?.minus(i))
                                 }
                             }
                         }
@@ -267,6 +271,12 @@ fun ColumnScope.GameScreen(g:Session) {
     }
 }
 
+private fun Car.linkLabel() = when {
+    partner==null -> ""
+    seats==0 -> "，满载等待搭档"
+    else -> "，与第${partner!!+1}列连锁"
+}
+
 private fun vehicleHeight(size:Size) =
     min(size.width*1.32f,size.height/4.35f)
 
@@ -275,7 +285,6 @@ private fun Effects(timeline:Timeline,positions:Map<String,Rect>,detail:Int) {
     val origin=positions["area"]?.topLeft ?: return
     val board=positions["board"] ?: return
     val level=timeline.before.level
-    val enter=timeline.enter
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         val t=timeline.time
         for(exit in timeline.exits) {
@@ -286,7 +295,7 @@ private fun Effects(timeline:Timeline,positions:Map<String,Rect>,detail:Int) {
             val loc=bay.center-origin-Offset(0f,h*f*f*1.8f)
             car(level.colors[exit.car.color],0,loc,h*(1-f*f),detail,f)
         }
-        if(t<Timeline.ENTRY) {
+        if(t<Timeline.ENTRY) for (enter in timeline.entries) {
             val from=positions["q${enter.car.lane}"] ?: return@Canvas
             val to=positions["p${enter.slot}"] ?: return@Canvas
             val h=vehicleHeight(from.size)
@@ -341,9 +350,9 @@ private fun Sprites.gardenScene(g:Session,positions:Map<String,Rect>,detail:Int,
     }
     for(track in g.tracks) {
         val t=track.time
-        if(t<Timeline.ENTRY) {
-            val from=positions["q${track.enter.car.lane}"] ?: continue
-            val to=positions["p${track.enter.slot}"] ?: continue
+        if(t<Timeline.ENTRY) for (enter in track.entries) {
+            val from=positions["q${enter.car.lane}"] ?: continue
+            val to=positions["p${enter.slot}"] ?: continue
             val h=vehicleHeight(from.size)
             val u=t/Timeline.ENTRY
             val f=u*u*(3-2*u)
@@ -351,7 +360,7 @@ private fun Sprites.gardenScene(g:Session,positions:Map<String,Rect>,detail:Int,
             val height=h+(min(to.height,to.width*1.32f)-h)*f
             val car=o-Offset(0f,arc*(14/52f)*sin(f*PI).toFloat())
             if(detail>=1) put(o+Offset(0f,height*.08f),height*.71f,height*.95f,Color(0x30211638),.46f)
-            put(car,height*.62f,height*.93f,paint(level.colors[track.enter.car.color]),.42f)
+            put(car,height*.62f,height*.93f,paint(level.colors[enter.car.color]),.42f)
         }
         if(detail>=3) {
             val phase=t/track.duration

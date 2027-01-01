@@ -57,6 +57,8 @@ fun Level.mine(seed:Int):Level? {
             id in 3..4 && c>=3 -> listOf(4,4,5,n-13)
             id==1 -> when(c) {
                 1 -> listOf(6,9,7)
+                2 -> List(5) { 4 }
+                3 -> List(n/12-1) { 12 }
                 4 -> listOf(8,8)
                 5 -> List(9) { 4 }
                 6 -> listOf(8)
@@ -86,11 +88,24 @@ fun Level.mine(seed:Int):Level? {
         columns[1] += s.lanes[5].first()
         columns[1] += s.lanes[1].first()
         columns[0] += s.lanes[1].last()
-        val fronts = (s.lanes[5].drop(1)+s.lanes[2]).shuffled(rng)
-        val roof = fronts.take(12)+(fronts.drop(12)+s.lanes[0]+s.lanes[6]).shuffled(rng)
-        for ((i,car) in roof.withIndex()) columns[2+i%3] += car
-        if (fronts.size<12) return null
-        for ((i,car) in s.lanes[3].withIndex()) columns[if (i<6) 4 else i%2] += car
+        // 用白色窗格分隔屋顶车，黄车只穿插在后段，保留开局的车位压力。
+        val roof = s.lanes[5].drop(1).shuffled(rng)
+        val windows = s.lanes[2].shuffled(rng)
+        if (windows.size < 4) return null
+        for (i in 0..2) {
+            columns[i+2] += roof.slice(3*i..3*i+2)
+            columns[i+2].add(i,windows[i])
+        }
+        columns[2].add(3,windows[3])
+        val rest = (roof.drop(9)+windows.drop(4)+s.lanes[0]+s.lanes[6]).shuffled(rng)
+        for ((i,car) in rest.withIndex()) columns[2+i%3] += car
+        val yellow = s.lanes[3].toMutableList()
+        val gaps = columns.flatMapIndexed { i,q ->
+            val first = when(i) { 0 -> 6; 1 -> 2; else -> 4 }
+            (first..q.size).map { i to it }
+        }.shuffled(rng).take((yellow.size+1)/2).sortedByDescending { it.second }
+        for ((i,j) in gaps) repeat(minOf(2,yellow.size)) { columns[i].add(j,yellow.removeFirst()) }
+        if (yellow.isNotEmpty()) return null
         return assemble()
     }
     if (id in 3..4) {
@@ -156,9 +171,10 @@ fun Level.weave(seed:Int):Level? {
     val rng = Random(seed)
     val queues = lanes.map { it.toMutableList() }
     val gate = queues.indexOfFirst { it.getOrNull(4)?.color==0 && it.take(4).all { c -> c.color>=3 } }
+    if (gate < 0) return null
     val rim = cells.indices.filter { i -> cells[i]==0 &&
         listOf(i-1,i+1,i-width,i+width).any { (cells.getOrNull(it) ?: -1)<0 } }
-        .shuffled(rng)
+        .let { if (id==10) it else it.shuffled(rng) }
     val grid = cells.toMutableList()
     var used = 0
     val q = queues[gate]
@@ -168,13 +184,10 @@ fun Level.weave(seed:Int):Level? {
         val color = 5+(j/2+seed)%2
         repeat(car.seats) { grid[rim[used++]]=color }
         q[j] = car.copy(color=color)
+        if (id>=6) break
     }
-    val first = if(id in 3..4) 2 else (id+seed)%4
-    q.add(first,q.removeAt(4))
-    if(id in 3..4) {
-        val second = queues[3]
-        second.add(2,second.removeAt(4))
-    }
+    // 双入口保留前四辆，交替点击五次仍应堵车。
+    if (id==2 || id==5) q.add((id+seed)%4,q.removeAt(4))
     for ((i,column) in queues.withIndex()) {
         if (column.size<2 || column.any { it.color!=column.first().color }) continue
         val donor = queues.indices.filter { it!=i && it!=gate && queues[it].size>=2 && queues[it].last().color!=column.first().color }.randomOrNull(rng) ?: return null
@@ -186,3 +199,29 @@ fun Level.weave(seed:Int):Level? {
 
 fun Level.varied():Boolean = lanes.none { q -> q.size>=2 && q.all { it.color==q.first().color } } &&
     (0 until lanes.minOf { it.size }).none { j -> lanes.all { it[j].color==lanes.first()[j].color } }
+
+// 首选拆分大车，再从长列尾部调车，保留教学队首与双入口。
+fun Level.balance(seed:Int):Level? {
+    if (lanes.all { it.size>=4 }) return this
+    val rng = Random(seed)
+    val qs = lanes.map { it.toMutableList() }
+    for (q in qs) while (q.size<4) {
+        val j = q.indexOfLast { it.seats>=8 }
+        if (j>=0) {
+            val car = q[j]
+            q[j] = car.copy(seats=car.seats-4)
+            q.add(j+1,car.copy(seats=4))
+        } else {
+            val spare = qs.flatten().filter { it.seats>=8 && it.color!=q.last().color }.randomOrNull(rng)
+            if (spare!=null) {
+                val source = qs[spare.lane]
+                source[source.indexOf(spare)] = spare.copy(seats=spare.seats-4)
+                q += spare.copy(seats=4)
+                continue
+            }
+            val donor = qs.filter { it.size>4 }.randomOrNull(rng) ?: return null
+            q += donor.removeLast()
+        }
+    }
+    return copy(lanes=qs.mapIndexed { i,q -> q.mapIndexed { j,c -> c.copy(lane=i,index=j) } }).takeIf { it.varied() }
+}

@@ -5,24 +5,37 @@ import kotlinx.serialization.json.*
 fun JsonObject.number(key:String) = getValue(key).jsonPrimitive.also { require(!it.isString) }.int
 fun JsonObject.ints(key:String) = getValue(key).jsonArray.map { it.jsonPrimitive.also { p -> require(!p.isString) }.int }
 fun JsonObject.requireVersion() {
-    require(number("campaignVersion")==6 && number("rulesVersion")==2) { "内容或规则版本不兼容" }
+    require(number("campaignVersion")==11 && number("rulesVersion")==4) { "内容或规则版本不兼容" }
 }
 private fun JsonObject.checkFormat() {
     requireVersion()
-    require(number("formatVersion")==2 && number("generatorVersion")==5)
+    require(number("formatVersion")==2 && number("generatorVersion")==10)
 }
-fun decodePack(variant:Boolean=false,read:(String)->String):List<Level> {
+val layoutFiles = listOf("chapter-001.json","linked.json","route-2.json","route-3.json","route-4.json")
+
+const val CHAPTER_SIZE = 10
+val levelCount = layoutFiles.size * CHAPTER_SIZE
+fun stageNumber(id:Int) = (id-1)%CHAPTER_SIZE+1
+
+fun decodePack(read:(String)->String):List<Level> {
     val manifest = Json.parseToJsonElement(read("manifest.json")).jsonObject
     manifest.checkFormat()
-    val chapter = manifest.getValue("chapters").jsonArray.single().jsonObject
-    require(chapter.number("first")==1 && chapter.number("last")==10)
-    val file = chapter.getValue("file").jsonPrimitive.content
-    require(file=="chapter-001.json")
-    val records = Json.parseToJsonElement(read(if(variant) "linked.json" else file)).jsonArray
-    require(records.size==10) { "第1章应有10关" }
-    return records.mapIndexed { i,record ->
-        try { decode(record.jsonObject,i+1) }
-        catch (e:Exception) { throw IllegalArgumentException("第1章第${i+1}关：${e.message}",e) }
+    val chapters = manifest.getValue("chapters").jsonArray
+    require(chapters.size==layoutFiles.size)
+    return chapters.flatMapIndexed { index,item ->
+        val chapter=item.jsonObject
+        val offset=index*CHAPTER_SIZE
+        val file=chapter.getValue("file").jsonPrimitive.content
+        require(file==layoutFiles[index] && chapter.number("first")==offset+1 && chapter.number("last")==offset+CHAPTER_SIZE)
+        val records=Json.parseToJsonElement(read(file)).jsonArray
+        require(records.size==CHAPTER_SIZE) { "$file 应有10关" }
+        records.mapIndexed { i,record ->
+            val id=offset+i+1
+            require(record.jsonObject.number("id")==id) { "$file 应为第${id}关，编号重复或错序" }
+            decode(record.jsonObject,id).also { level ->
+                require(level.lanes.all { it.size>=4 }) { "第${id}关每列至少四辆" }
+            }
+        }
     }
 }
 fun decode(obj:JsonObject,id:Int):Level {
@@ -32,7 +45,7 @@ fun decode(obj:JsonObject,id:Int):Level {
 
 fun decodeLayoutV1(obj:JsonObject,id:Int):Level = decodeLayout(obj,id,false)
 private fun decodeLayout(obj:JsonObject,id:Int,current:Boolean):Level = with(obj) {
-    require(number("formatVersion")== (if(current) 2 else 1) && number("rulesVersion")== (if(current) 2 else 1))
+    require(number("formatVersion")== (if(current) 2 else 1) && number("rulesVersion")== (if(current) 4 else 1))
     require(number("id")==id)
     getValue("seed").jsonPrimitive.also { require(!it.isString) }.content.toUInt()
     val w = number("width")
@@ -40,7 +53,7 @@ private fun decodeLayout(obj:JsonObject,id:Int,current:Boolean):Level = with(obj
     val slots = number("parkingCount")
     require(w==h && w in 12..48 && w%2==0 && slots==5)
     val palette = getValue("palette").jsonArray.map { it.jsonPrimitive.content }
-    require(palette == if (id==1) listOf("深蓝","棕","米白","黄","蓝","紫","绿") else listOf("深蓝","黄","粉","叶绿","米白") + if (current) listOf("紫","蓝") else emptyList())
+    require(palette == if (stageNumber(id)==1) listOf("深蓝","棕","米白","黄","蓝","紫","绿") else listOf("深蓝","黄","粉","叶绿","米白") + if (current) listOf("紫","蓝","棕","绿") else emptyList())
     val cells = ints("cells")
     require(cells.size==w*h && cells.any { it>=0 } && cells.all { it in -1 until palette.size })
     val lanes = getValue("lanes").jsonArray.mapIndexed { lane,queue ->

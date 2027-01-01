@@ -1,6 +1,6 @@
 # Car 开发手册 · 规格 v1
 目标：先玩通一局，再量产 100 章 × 100 关。以下是开发基线，不代表功能已经交付。历史讨论页仅供追溯，与正文冲突时以根目录 AGENTS.md 和本手册为准。
-[0.7 十关递进试玩](../README.md) · [生产场景](../features/content.feature)
+[五章 50 关试玩](../README.md) · [生产场景](../features/content.feature)
 
 [0.9 独立验收记录](../artifacts/v09/bdd.md) · [0.7 至 0.9 视觉与高刷实施计划（规划稿）](plans/v09.md)
 

@@ -1,6 +1,6 @@
 package com.cacayue.car
 
-val requiredSlots = List(10) { 5 }
+val requiredSlots = List(levelCount) { 5 }
 
 sealed interface Search {
     data class Win(val moves: List<Int>): Search
@@ -10,11 +10,14 @@ sealed interface Search {
 
 // A search is local to one board. Empty bay numbers and absolute arrival times
 // never break ties: matching uses relative arrival order only.
-private data class Position(
+data class Position(
     val cells: List<Int>,
     val lengths: List<Int>,
-    val waiting: List<Pair<Int, Int>>
+    val waiting: List<Triple<Int, Int, Boolean>>
 )
+
+fun State.position() = Position(cells, lanes.map { it.size },
+    parked.filterNotNull().sortedBy { it.order }.map { Triple(it.color,it.seats,it.partner!=null) })
 
 fun State.solve(budget: Int): Search {
     val dead = hashSetOf<Position>()
@@ -22,8 +25,7 @@ fun State.solve(budget: Int): Search {
     fun visit(s: State): Search {
         if (s.result == Result.WIN) return Search.Win(emptyList())
         if (s.result == Result.JAM) return Search.Impossible
-        val key = Position(s.cells, s.lanes.map { it.size },
-            s.parked.filterNotNull().sortedBy { it.order }.map { it.color to it.seats })
+        val key = s.position()
         if (key in dead) return Search.Impossible
         if (remaining-- <= 0) return Search.Unknown
         val choices = s.actions.map { it to s.step(it)!!.next }
@@ -39,4 +41,10 @@ fun State.solve(budget: Int): Search {
         return Search.Impossible
     }
     return visit(this)
+}
+
+// 手机和生产员都以同一预算、同一稳定局面判断手动操作的终点。
+fun State.autoFinish():Search.Win? {
+    if (result!=Result.PLAY || cells.asSequence().filter { it>=0 }.distinct().take(3).count()>2) return null
+    return solve(2000) as? Search.Win
 }

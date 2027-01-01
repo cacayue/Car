@@ -108,7 +108,7 @@ private fun DrawScope.symbol(name:String,o:Offset,h:Float,opacity:Float) {
 }
 
 // All dimensions are relative to a top-down 60 × 82 car.
-fun DrawScope.car(name:String,seats:Int,at:Offset,height:Float,detail:Int=3,motion:Float=0f) {
+fun DrawScope.car(name:String,seats:Int,at:Offset,height:Float,detail:Int=3,motion:Float=0f,partner:Int?=null) {
     val color=paint(name)
     val dark=lerp(color,Color.Black,.38f)
     val glass=Color(0xff302d3b)
@@ -134,13 +134,17 @@ fun DrawScope.car(name:String,seats:Int,at:Offset,height:Float,detail:Int=3,moti
             }
             for(x in mirrors) part(x,19,7,5,2,dark)
             val canvas=drawContext.canvas.nativeCanvas
-            val label=seatLabels.getOrNull(seats) ?: seats.toString()
+            val label=if (partner!=null && seats==0) "满" else seatLabels.getOrNull(seats) ?: seats.toString()
             pen.style=android.graphics.Paint.Style.STROKE
             pen.color=glass.toArgb()
             canvas.drawText(label,30f,46f,pen)
             pen.style=android.graphics.Paint.Style.FILL
             pen.color=android.graphics.Color.WHITE
             canvas.drawText(label,30f,46f,pen)
+            if (partner!=null) {
+                pen.color=glass.toArgb()
+                canvas.drawText(if (partner>0) "→" else "←",30f,27f,pen)
+            }
         }
     }
 }
@@ -157,3 +161,13 @@ private val wheelsY=intArrayOf(13,55)
 private val lights=intArrayOf(9,42)
 private val mirrors=intArrayOf(0,53)
 private val seatLabels=Array(32) { it.toString() }
+
+// 不绘制底下的车，避免在补位、低画质或浅色主题下透出信息。
+fun DrawScope.fog(at:Offset,h:Float) {
+    val mist=Color(0xffbfcbdb)
+    drawCircle(mist,h*.20f,at-Offset(0f,h*.06f))
+    drawCircle(mist,h*.15f,at+Offset(-h*.17f,h*.04f))
+    drawCircle(mist,h*.16f,at+Offset(h*.16f,h*.03f))
+    drawRoundRect(mist,at+Offset(-h*.18f,0f),Size(h*.36f,h*.19f),CornerRadius(h*.05f))
+    for (x in -1..1) drawCircle(Color.White,h*.034f,at+Offset(x*h*.105f,h*.025f))
+}

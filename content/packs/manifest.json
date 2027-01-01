@@ -1,1 +1,1 @@
-{"formatVersion":1,"rulesVersion":1,"generatorVersion":4,"campaignVersion":5,"chapters":[{"file":"chapter-001.json","first":1,"last":10}]}
+{"formatVersion":2,"campaignVersion":11,"generatorVersion":10,"rulesVersion":4,"chapters":[{"file":"chapter-001.json","first":1,"last":10},{"file":"linked.json","first":11,"last":20},{"file":"route-2.json","first":21,"last":30},{"file":"route-3.json","first":31,"last":40},{"file":"route-4.json","first":41,"last":50}]}

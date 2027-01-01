@@ -13,7 +13,7 @@ enum class Page { HOME, LEVELS, GAME, HELP }
 enum class Panel { PAUSE, RESET, JAM, WIN, ERROR, INVALID }
 data class Save(val id:Int=1,val moves:List<Int> = emptyList(),val done:Set<Int> = emptySet(),val highest:Int=1) {
     fun encode() = buildJsonObject {
-        put("saveVersion",1); put("campaignVersion",5); put("rulesVersion",1)
+        put("saveVersion",1); put("campaignVersion",11); put("rulesVersion",4)
         put("id",id); put("highest",highest)
         putJsonArray("moves") { moves.forEach { add(it) } }
         putJsonArray("done") { done.sorted().forEach { add(it) } }
@@ -48,21 +48,24 @@ class Session(app:Application):AndroidViewModel(app) {
         if (active) try {
             val obj = Json.parseToJsonElement(file.readText()).jsonObject
             val version = obj.number("campaignVersion")
-            val legacy = version in 1..4
-            if (legacy) require(obj.number("rulesVersion")==1) else obj.requireVersion()
+            val legacy = version in 1..10
+            if (legacy) require(obj.number("rulesVersion")==when(version) { 8,9,10 -> 4; 7 -> 3; 6 -> 2; else -> 1 }) else obj.requireVersion()
             require(obj.number("saveVersion")==1)
             val id = obj.number("id")
             val high = obj.number("highest")
             val done = obj.ints("done").toSet()
-            require(high in 1..10 && id in 1..high && done.all { it in 1..high })
-            require((1 until high).all { it in done } && (high==10 || high !in done))
-            save = Save(id,emptyList(),done,high)
+            val limit=if (legacy) CHAPTER_SIZE else levels.size
+            require(high in 1..limit && id in 1..high && done.all { it in 1..high })
+            require((1 until high).all { it in done } && (high==limit || high !in done))
+            if (version in 9..10) require(obj.number("layout") in layoutFiles.indices)
+            val clearedLegacy=legacy && limit in done
+            save = Save(if (clearedLegacy) limit+1 else id,emptyList(),done,if (clearedLegacy) limit+1 else high)
             val moves = if (legacy) {
                 val backup = File(app.filesDir,"progress-v$version.json")
                 if (!backup.exists()) file.copyTo(backup)
                 emptyList()
             } else obj.ints("moves")
-            state = levels[id-1].replay(moves)
+            state = levels[save.id-1].replay(moves)
             save = save.copy(moves=moves)
             active = state.result!=Result.WIN
         } catch (e:Exception) {
@@ -72,7 +75,7 @@ class Session(app:Application):AndroidViewModel(app) {
 
     private fun commit(candidate:Save,next:State,animation:Timeline?=null) {
         val updated = if (next.result==Result.WIN) candidate.copy(done=candidate.done+candidate.id,
-            highest=maxOf(candidate.highest,minOf(10,candidate.id+1))) else candidate
+            highest=maxOf(candidate.highest,minOf(levels.size,candidate.id+1))) else candidate
         try {
             if (invalid!=null && file.exists()) file.copyTo(File.createTempFile("original-",".json",file.parentFile),true)
             val started = android.os.SystemClock.elapsedRealtimeNanos()
@@ -107,10 +110,12 @@ class Session(app:Application):AndroidViewModel(app) {
     }
     fun open(id:Int) {
         if (invalid!=null) panel = Panel.INVALID
-        else if (active && id==save.id) { page=Page.GAME; settle() }
+        else if (active && id==save.id) { page=Page.GAME; if (!finishIfSolved(save,state)) settle() }
         else start(id)
     }
-    fun start(id:Int) = commit(save.copy(id=id,moves=emptyList()),levels[id-1].start())
+    fun start(id:Int) {
+        commit(save.copy(id=id,moves=emptyList()),levels[id-1].start())
+    }
     fun dispatch(lane:Int) {
         if (panel!=null || page!=Page.GAME || lane !in state.actions) return
         val activeTurn=motion
@@ -118,7 +123,7 @@ class Session(app:Application):AndroidViewModel(app) {
             send(lane)
             return
         }
-        if (activeTurn.enter.car.lane==lane && activeTurn.time<Timeline.SHIFT) {
+        if (activeTurn.entries.any { it.car.lane==lane } && activeTurn.time<Timeline.SHIFT) {
             notice="等新队首到位"
             return
         }
@@ -137,7 +142,15 @@ class Session(app:Application):AndroidViewModel(app) {
 
     private fun send(lane:Int) {
         val turn=state.step(lane) ?: return
-        commit(save.copy(moves=save.moves+lane),turn.next,Timeline(state,turn.events))
+        val candidate = save.copy(moves=save.moves+lane)
+        if (!finishIfSolved(candidate,turn.next)) commit(candidate,turn.next,Timeline(state,turn.events))
+    }
+
+    private fun finishIfSolved(candidate:Save,position:State):Boolean {
+        val suffix = position.autoFinish() ?: return false
+        val moves = candidate.moves + suffix.moves
+        commit(candidate.copy(moves=moves),position.level.replay(moves))
+        return true
     }
 
     fun collected(track:Timeline) {

@@ -7,7 +7,7 @@ data class Exit(val car:Car,val slot:Int,val start:Int)
 
 // 时间线只消费已保存的事件；最后一格落下后，尾效继续独立绘制。
 class Timeline(val before:State, events:List<Event>) {
-    val enter = events.first() as Event.Enter
+    val entries = events.filterIsInstance<Event.Enter>()
     val flights = ArrayList<Flight>()
     val exits = ArrayList<Exit>()
     val cells = before.cells.toMutableStateList()
@@ -36,7 +36,7 @@ class Timeline(val before:State, events:List<Event>) {
     }
 
     fun advance(now:Float, sound:GameSound?) {
-        if (time<ENTRY && now>=ENTRY) bays[enter.slot]=enter.car
+        if (time<ENTRY && now>=ENTRY) entries.forEach { bays[it.slot]=it.car }
         while (launched<flights.size && flights[launched].start<=now) {
             val pick=flights[launched++].pick
             cells[pick.cell]=-1
@@ -46,10 +46,11 @@ class Timeline(val before:State, events:List<Event>) {
         var tone:Int?=null
         while (landed<flights.size && flights[landed].start+FLY<=now) {
             val pick=flights[landed].pick
-            bays[pick.slot]=pick.car.takeIf { it.seats>0 }
+            bays[pick.slot]=pick.car
             if (landed%3==0) tone=landed
             landed++
         }
+        for (exit in exits) if (exit.start>time && exit.start<=now) bays[exit.slot]=null
         tone?.let { sound?.play(R.raw.drop,1f+it%9*.055f) }
         if (exits.any { it.start>time && it.start<=now }) sound?.play(R.raw.depart)
         time=now

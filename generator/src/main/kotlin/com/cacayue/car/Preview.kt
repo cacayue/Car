@@ -41,24 +41,35 @@ fun main(args:Array<String>) {
         })
         return
     }
-    if (key=="baseline") return baseline(pack)
-    if (key=="difficulty") return pack.forEach(::difficulty)
-    if (key=="admit") {
-        for (file in listOf("chapter-001.json","linked.json")) {
-        val levels = if (file=="linked.json") decodePack(true) { File("content/packs",it).readText() } else pack
-        val certs = Json.parseToJsonElement(File("content/certificates",file).readText()).jsonArray
-        require(certs.size==levels.size)
-        levels.forEachIndexed { i,l ->
-            val cert = certs[i].jsonObject
-            cert.requireVersion()
-            require(cert.number("id")==l.id)
-            val moves = cert.ints("moves")
-            val state = try { l.replay(moves) } catch(e:Exception) { error("第1章第${l.id}关：${e.message}") }
-            require(state.result==Result.WIN) { "第1章第${l.id}关未清场，不能收录" }
-            require(l.qualify(20000,moves)!=null) { "第${l.id}关难度未达标或未能确定" }
-            println("$file 第1章第${l.id}关 ${l.total}格 ${moves.size}步 通关")
+    if (key=="baseline") return baseline(pack.take(CHAPTER_SIZE))
+    if (key=="admit" || key=="difficulty") {
+        val pools=List(CHAPTER_SIZE) { mutableListOf<Choice>() }
+        for ((layout,file) in layoutFiles.withIndex()) {
+            val levels=pack.drop(layout*CHAPTER_SIZE).take(CHAPTER_SIZE)
+            val certs=Json.parseToJsonElement(File("content/certificates",file).readText()).jsonArray
+            require(certs.size==levels.size)
+            val timings=mutableSetOf<Int>()
+            for ((i,level) in levels.withIndex()) {
+                val l=level.copy(id=stageNumber(level.id))
+                val cert=certs[i].jsonObject
+                cert.requireVersion()
+                require(cert.number("id")==level.id)
+                l.colorViolation()?.let { error("$file 第${level.id}关：$it") }
+                val moves=cert.ints("moves")
+                require(l.replay(moves).result==Result.WIN) { "$file 第${level.id}关未清场" }
+                require(l.qualify(20000,moves)!=null) { "$file 第${level.id}关难度未达标或未能确定" }
+                val choice=requireNotNull(l.quality(moves)) { "$file 第${level.id}关开局或车队不合格" }
+                val paired=l.lanes.flatten().any { it.partner!=null }
+                if (layout==0 || !l.supportsPairs) require(!paired)
+                else if (layout==1) require(paired)
+                pools[i]+=choice
+                timings+=choice.first
+                println("$file 关${level.id} ${choice.report.substringAfter(' ')} ${moves.size}步 通关")
+                if (key=="difficulty") difficulty(l,moves,level.id)
+            }
+            require(timings.size>=3) { "$file 首收时机不足三种" }
         }
-        }
+        pools.forEach(::checkPool)
         return
     }
     val tutorial = Level(0,4,3,2,listOf("红","蓝","绿"),listOf(0,0,0,0,0,1,2,0,0,0,0,0),listOf(listOf(Car(0,0,1,1),Car(0,1,0,10)),listOf(Car(1,0,2,1))))
