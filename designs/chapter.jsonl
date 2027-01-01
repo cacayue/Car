@@ -1,0 +1,9 @@
+{"schema": 1, "id": 2, "seed": 128, "prototype": {"id": "gate-M01", "version": 1, "events": ["M01"], "required": []}, "variation": {"id": "S02-gate-d1", "version": 1, "shape": "S02", "depth": 1}}
+{"schema": 1, "id": 3, "seed": 128, "prototype": {"id": "gate-M05", "version": 1, "events": ["M05"], "required": []}, "variation": {"id": "S05-gate-d3", "version": 1, "shape": "S05", "depth": 3}}
+{"schema": 1, "id": 4, "seed": 128, "prototype": {"id": "gate-M05", "version": 1, "events": ["M05"], "required": []}, "variation": {"id": "S02-gate-d3", "version": 1, "shape": "S02", "depth": 3}}
+{"schema": 1, "id": 5, "seed": 128, "prototype": {"id": "gate-M07", "version": 1, "events": ["M07"], "required": []}, "variation": {"id": "S06-gate-d2", "version": 1, "shape": "S06", "depth": 2}}
+{"schema": 1, "id": 6, "seed": 128, "prototype": {"id": "gate-M01", "version": 1, "events": ["M01"], "required": []}, "variation": {"id": "S04-gate-d1", "version": 1, "shape": "S04", "depth": 1}}
+{"schema": 1, "id": 7, "seed": 128, "prototype": {"id": "gate-M05", "version": 1, "events": ["M05"], "required": []}, "variation": {"id": "S06-gate-d3", "version": 1, "shape": "S06", "depth": 3}}
+{"schema": 1, "id": 8, "seed": 128, "prototype": {"id": "gate-M08", "version": 1, "events": ["M08"], "required": []}, "variation": {"id": "S01-gate-d2", "version": 1, "shape": "S01", "depth": 2}}
+{"schema": 1, "id": 9, "seed": 128, "prototype": {"id": "gate-M01", "version": 1, "events": ["M01"], "required": []}, "variation": {"id": "S07-gate-d1", "version": 1, "shape": "S07", "depth": 1}}
+{"schema": 1, "id": 10, "seed": 128, "prototype": {"id": "gate-M07", "version": 1, "events": ["M07"], "required": []}, "variation": {"id": "S07-gate-d2", "version": 1, "shape": "S07", "depth": 2}}

@@ -40,12 +40,17 @@ fun decodePack(read:(String)->String):List<Level> {
 }
 fun decode(obj:JsonObject,id:Int):Level {
     obj.checkFormat()
-    return decodeLayout(obj,id,true)
+    return decodeLayout(obj,id,4)
 }
 
-fun decodeLayoutV1(obj:JsonObject,id:Int):Level = decodeLayout(obj,id,false)
-private fun decodeLayout(obj:JsonObject,id:Int,current:Boolean):Level = with(obj) {
-    require(number("formatVersion")== (if(current) 2 else 1) && number("rulesVersion")== (if(current) 4 else 1))
+fun decodeLayoutV1(obj:JsonObject,id:Int):Level = decodeLayout(obj,id,1)
+fun decodeCandidateV6(obj:JsonObject,id:Int):Level {
+    require(obj.number("campaignVersion")==6 && obj.number("generatorVersion")==5)
+    return decodeLayout(obj,id,2)
+}
+private fun decodeLayout(obj:JsonObject,id:Int,rules:Int):Level = with(obj) {
+    val current = rules != 1
+    require(number("formatVersion")== (if(current) 2 else 1) && number("rulesVersion")== rules)
     require(number("id")==id)
     getValue("seed").jsonPrimitive.also { require(!it.isString) }.content.toUInt()
     val w = number("width")
@@ -53,7 +58,7 @@ private fun decodeLayout(obj:JsonObject,id:Int,current:Boolean):Level = with(obj
     val slots = number("parkingCount")
     require(w==h && w in 12..48 && w%2==0 && slots==5)
     val palette = getValue("palette").jsonArray.map { it.jsonPrimitive.content }
-    require(palette == if (stageNumber(id)==1) listOf("深蓝","棕","米白","黄","蓝","紫","绿") else listOf("深蓝","黄","粉","叶绿","米白") + if (current) listOf("紫","蓝","棕","绿") else emptyList())
+    require(palette == if (id==1 || rules==4 && stageNumber(id)==1) listOf("深蓝","棕","米白","黄","蓝","紫","绿") else listOf("深蓝","黄","粉","叶绿","米白") + when (rules) { 1 -> emptyList(); 2 -> listOf("紫","蓝"); else -> listOf("紫","蓝","棕","绿") })
     val cells = ints("cells")
     require(cells.size==w*h && cells.any { it>=0 } && cells.all { it in -1 until palette.size })
     val lanes = getValue("lanes").jsonArray.mapIndexed { lane,queue ->

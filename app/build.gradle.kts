@@ -3,14 +3,11 @@ plugins {
     kotlin("android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val vulkanPrototype = providers.gradleProperty("vulkanPrototype").orNull == "true"
 android {
-    if (vulkanPrototype) {
-        ndkVersion = "27.1.12297006"
-        externalNativeBuild.cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
+    ndkVersion = "27.1.12297006"
+    externalNativeBuild.cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.22.1"
     }
     namespace = "com.cacayue.car"
     compileSdk = 36
@@ -18,8 +15,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 9
-        versionName = if (vulkanPrototype) "0.9-vk-preview" else "0.9-canvas-preview"
-        buildConfigField("boolean","VULKAN_PROTOTYPE",vulkanPrototype.toString())
+        versionName = "0.9-preview"
     }
     buildTypes {
         create("profile") {

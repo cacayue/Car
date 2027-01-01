@@ -4,25 +4,29 @@
 
 ## 0.9 · Android 8.0 及以上
 
-当前提供五章共 50 关的候选源码。默认使用 Canvas，另有 Vulkan 混合渲染原型。首页可分别选择画质和刷新率。真机操作与高刷性能尚未验收，本次试玩也未达到正式版的万关要求。见[内容 v11 手机路线](docs/routes-v11.md)；[旧版独立验收记录](artifacts/v09/bdd.md)针对内容 v5。
+当前提供五章共 50 关的候选源码。同一安装包在支持 Vulkan 1.1 时尝试原生精灵层，失败后使用 Canvas。首页可分别选择画质和刷新率。真机操作与高刷性能尚未验收，本次试玩也未达到正式版的万关要求。见[内容 v11 手机路线](docs/routes-v11.md)；[旧版独立验收记录](artifacts/v09/bdd.md)针对内容 v5。
 
 通关需要五位，但不必每关开场先停四辆。五章各十关，按 01–50 顺序解锁，每关固定一套车队。每章按以下节奏展开：第 1–2 关留位开路；第 3–4 关可以从两列开局，混走则会堵车；第 5–7 关连续拆开外沿与内层；第 8–10 关先看哪一片花瓣能让车坐满，再决定最后一位给谁。选关五星只表示最少需要五个车位。
 
 ## 从源码构建
 
-安装 JDK 17、Gradle 8.14.3 和 Android SDK 36，设置 JAVA_HOME 和 ANDROID_HOME。首次构建需要联网获取依赖。在仓库根目录执行：
+安装 JDK 17、Gradle 8.14.3 、Android SDK 36、NDK 27.1.12297006 和 CMake 3.22.1，设置 JAVA_HOME 和 ANDROID_HOME。首次构建需要联网获取依赖。在仓库根目录执行：
 
 ```sh
 gradle :generator:installDist :app:assembleDebug
 ```
 
-生成的 Canvas 安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。构建前会检查关卡准入。若要比较 Vulkan，另装 NDK 27.1.12297006 和 CMake 3.22.1，先另存 Canvas 包，再执行：
+统一安装包位于 `app/build/outputs/apk/debug/app-debug.apk`，沿用包名 com.cacayue.car。打包前检查 50 关准入。
+
+## 关卡工厂
+
+执行上述 installDist 后，在根目录运行：
 
 ```sh
-gradle -PvulkanPrototype=true :app:assembleDebug
+generator/preview factory plan 2 1 128 | generator/preview factory build | generator/preview factory replay
 ```
 
-两版共用包名 `com.cacayue.car` 和存档。更换签名前请保留进度，不要卸载覆盖。
+[设计与批量生产](designs/README.md)使用独立的 v6 候选格式。候选不能直接覆盖手机 v11 包；手机内容仍由下方生成与准入命令处理。
 
 ## 作者预览
 

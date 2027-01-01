@@ -1,0 +1,1 @@
+{"schema": 1, "id": 2, "seed": 128, "prototype": {"id": "borrow-size", "version": 3, "events": ["M01","M03"], "required": ["M01","M03"]}, "variation": {"id": "borrow-size-S04", "version": 1, "shape": "S04", "depth": 2}}

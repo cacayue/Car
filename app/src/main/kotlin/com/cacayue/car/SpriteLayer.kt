@@ -1,5 +1,7 @@
 package com.cacayue.car
 
+import android.content.pm.PackageManager
+import androidx.compose.ui.platform.LocalContext
 import android.graphics.SurfaceTexture
 import android.util.Log
 import android.view.Surface
@@ -47,8 +49,9 @@ private class Batch(private val area:Rect):Sprites {
 
 @Composable
 internal fun SpriteLayer(area:Rect,scene:Sprites.()->Unit) {
-    var native by remember {
-        mutableStateOf(BuildConfig.VULKAN_PROTOTYPE && try {
+    val packages = LocalContext.current.packageManager
+    var native by remember(packages) {
+        mutableStateOf(packages.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, 0x00401000) && try {
             System.loadLibrary("garden")
             true
         } catch(e:UnsatisfiedLinkError) {

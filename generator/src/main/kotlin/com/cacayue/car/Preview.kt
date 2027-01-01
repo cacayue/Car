@@ -24,6 +24,7 @@ private fun State.show() {
 }
 
 fun main(args:Array<String>) {
+    if (args.firstOrNull()=="factory") return car.main(args.drop(1).toTypedArray())
     if (args.firstOrNull()=="generate") return generate(if (args[1]=="-") null else File(args[1]))
     val pack = decodePack { File("content/packs",it).readText() }
     val key = args.firstOrNull() ?: "B03"
